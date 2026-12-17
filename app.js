@@ -31,9 +31,7 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
   "use strict";
 
   const studentInfo = {
-    name: "",
-    phone: "",
-    studentClass: ""
+    name: ""
   };
 
   // Map of questionId -> selected option ("A" | "B" | "C" | "D")
@@ -45,14 +43,11 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
   const studentModal = document.getElementById("student-modal");
   const studentForm = document.getElementById("student-form");
   const studentNameInput = document.getElementById("student-name");
-  const studentPhoneInput = document.getElementById("student-phone");
-  const studentClassInput = document.getElementById("student-class");
   const nameError = document.getElementById("name-error");
 
   const mainContent = document.getElementById("main-content");
   const studentBadge = document.getElementById("student-badge");
   const headerStudentName = document.getElementById("header-student-name");
-  const headerStudentClass = document.getElementById("header-student-class");
   const answeredCountEl = document.getElementById("answered-count");
   const totalCountEl = document.getElementById("total-count");
   const progressFill = document.getElementById("progress-fill");
@@ -132,16 +127,8 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
 
     nameError.textContent = "";
     studentInfo.name = rawName;
-    studentInfo.phone = studentPhoneInput.value.trim();
-    studentInfo.studentClass = studentClassInput.value.trim();
 
     headerStudentName.textContent = studentInfo.name;
-    if (studentInfo.studentClass) {
-      headerStudentClass.textContent = studentInfo.studentClass;
-      headerStudentClass.classList.remove("hidden");
-    } else {
-      headerStudentClass.classList.add("hidden");
-    }
 
     studentBadge.classList.remove("hidden");
     studentModal.classList.add("hidden");
@@ -313,8 +300,6 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
 
     lastResult = {
       name: studentInfo.name || "Student",
-      phone: studentInfo.phone || "",
-      studentClass: studentInfo.studentClass || "",
       total: total,
       correct: correct,
       wrong: wrong,
@@ -333,10 +318,7 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
 
   function renderResultCard(res) {
     resultStudentHeading.textContent = "Result for " + res.name;
-    const metaParts = ["Class IX • Mathematics (Ganita Manjari - Part 1)"];
-    if (res.studentClass) metaParts.push("Class: " + res.studentClass);
-    if (res.phone) metaParts.push("Phone: " + res.phone);
-    resultStudentMeta.textContent = metaParts.join("  |  ");
+    resultStudentMeta.textContent = "Class IX • Mathematics (Ganita Manjari - Part 1)";
 
     resultCorrectPct.textContent = res.correctPct + "%";
     statCorrect.textContent = String(res.correct);
@@ -363,16 +345,12 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
   function buildResultText(res) {
     const lines = [
       "Class IX Mathematics Test Result (Created by Tejas Shroff)",
-      "Student Name: " + res.name
-    ];
-    if (res.studentClass) lines.push("Class: " + res.studentClass);
-    if (res.phone) lines.push("Phone: " + res.phone);
-    lines.push(
+      "Student Name: " + res.name,
       "Total Questions: " + res.total,
       "Correct: " + res.correct + " (" + res.correctPct + "%)",
       "Wrong: " + res.wrong + " (" + res.wrongPct + "%)",
       "Skipped: " + res.skipped + " (" + res.skippedPct + "%)"
-    );
+    ];
     return lines.join("\n");
   }
 
@@ -389,8 +367,6 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
           body: JSON.stringify({
             _subject: "Math Test Result: " + res.name,
             name: res.name,
-            phone: res.phone || "N/A",
-            class: res.studentClass || "N/A",
             correct: res.correct,
             wrong: res.wrong,
             skipped: res.skipped,
