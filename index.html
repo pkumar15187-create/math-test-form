@@ -94,8 +94,36 @@
 
     <!-- Questions Container -->
     <form id="quiz-form" novalidate>
+      <!-- Mobile Single-Question Top Bar (visible <= 768px) -->
+      <div id="mobile-nav-top" class="mobile-nav-top">
+        <div class="mobile-nav-row">
+          <span id="mobile-q-indicator" class="mobile-q-indicator">Question 1 of 50</span>
+          <span id="mobile-answered-indicator" class="mobile-answered-indicator">0 / 50 Answered</span>
+          <button type="button" id="jump-toggle-btn" class="btn btn-sm btn-secondary mobile-jump-btn">Jump to Q# ▾</button>
+        </div>
+        <div class="mobile-progress-track">
+          <div id="mobile-progress-fill" class="mobile-progress-fill" style="width: 2%;"></div>
+        </div>
+        <div id="mobile-section-label" class="mobile-section-label"></div>
+        <div id="mobile-jump-drawer" class="mobile-jump-drawer hidden">
+          <div class="mobile-jump-legend">
+            <span><i class="dot dot-current"></i>Current</span>
+            <span><i class="dot dot-answered"></i>Answered</span>
+            <span><i class="dot dot-unanswered"></i>Unanswered</span>
+            <span><i class="dot dot-wrong"></i>Wrong</span>
+          </div>
+          <div id="mobile-jump-grid" class="mobile-jump-grid"></div>
+        </div>
+      </div>
+
       <div id="questions-container" class="questions-container">
         <!-- Rendered dynamically by app.js -->
+      </div>
+
+      <!-- Mobile Single-Question Prev/Next Controls (visible <= 768px) -->
+      <div id="mobile-nav-bottom" class="mobile-nav-bottom">
+        <button type="button" id="mobile-prev-btn" class="btn btn-secondary mobile-step-btn">← Previous</button>
+        <button type="button" id="mobile-next-btn" class="btn btn-primary mobile-step-btn">Next →</button>
       </div>
 
       <!-- Bottom Action Bar -->

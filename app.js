@@ -39,6 +39,7 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
   let lastResult = null;
   let fixModeActive = false;
   let pendingActionAfterName = null;
+  let currentIndex = 0;
 
   // DOM Elements
   const studentModal = document.getElementById("student-modal");
@@ -57,6 +58,15 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
   const progressFill = document.getElementById("progress-fill");
 
   const questionsContainer = document.getElementById("questions-container");
+  const mobileQIndicator = document.getElementById("mobile-q-indicator");
+  const mobileAnsweredIndicator = document.getElementById("mobile-answered-indicator");
+  const mobileProgressFill = document.getElementById("mobile-progress-fill");
+  const mobileSectionLabel = document.getElementById("mobile-section-label");
+  const jumpToggleBtn = document.getElementById("jump-toggle-btn");
+  const mobileJumpDrawer = document.getElementById("mobile-jump-drawer");
+  const mobileJumpGrid = document.getElementById("mobile-jump-grid");
+  const mobilePrevBtn = document.getElementById("mobile-prev-btn");
+  const mobileNextBtn = document.getElementById("mobile-next-btn");
   const fixModeBanner = document.getElementById("fix-mode-banner");
   const showAllBtn = document.getElementById("show-all-btn");
 
@@ -101,6 +111,7 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     totalCountEl.textContent = String(questions.length);
     renderQuestions(questions);
     updateProgress();
+    updateMobileView();
     bindEvents();
     studentNameInput.focus();
   }
@@ -112,6 +123,9 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     resetQuizBtn.addEventListener("click", handleResetQuiz);
     fixWrongBtn.addEventListener("click", enterFixMode);
     showAllBtn.addEventListener("click", exitFixMode);
+    mobilePrevBtn.addEventListener("click", handleMobilePrev);
+    mobileNextBtn.addEventListener("click", handleMobileNext);
+    jumpToggleBtn.addEventListener("click", toggleJumpDrawer);
     downloadPdfBtn.addEventListener("click", handleDownloadPdf);
     downloadHtmlBtn.addEventListener("click", handleDownloadHtml);
 
@@ -286,6 +300,116 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     }
 
     updateProgress();
+    updateMobileView();
+  }
+
+  function getVisibleIndices() {
+    const questions = getQuestions();
+    if (!fixModeActive || !lastResult || lastResult.wrongOrSkippedIds.length === 0) {
+      return questions.map(function (_q, idx) { return idx; });
+    }
+    const fixSet = new Set(lastResult.wrongOrSkippedIds);
+    const indices = [];
+    questions.forEach(function (q, idx) {
+      if (fixSet.has(q.id)) indices.push(idx);
+    });
+    return indices.length > 0 ? indices : questions.map(function (_q, idx) { return idx; });
+  }
+
+  function updateMobileView() {
+    const questions = getQuestions();
+    if (questions.length === 0) return;
+
+    const visibleIndices = getVisibleIndices();
+    if (visibleIndices.indexOf(currentIndex) === -1) {
+      currentIndex = visibleIndices[0];
+    }
+
+    const activePos = visibleIndices.indexOf(currentIndex);
+    const activeQ = questions[currentIndex];
+    const answered = Object.keys(userAnswers).length;
+
+    questionsContainer.querySelectorAll(".question-card").forEach(function (card) {
+      const qid = Number(card.dataset.questionId);
+      card.classList.toggle("mobile-active", qid === activeQ.id);
+    });
+
+    if (fixModeActive) {
+      mobileQIndicator.textContent = "Fix " + (activePos + 1) + " of " + visibleIndices.length + " (Q" + activeQ.id + ")";
+    } else {
+      mobileQIndicator.textContent = "Question " + (currentIndex + 1) + " of " + questions.length;
+    }
+    mobileAnsweredIndicator.textContent = answered + " / " + questions.length + " Answered";
+    const stepPct = Math.round(((activePos + 1) / visibleIndices.length) * 100);
+    mobileProgressFill.style.width = stepPct + "%";
+    mobileSectionLabel.textContent = activeQ.section || "";
+
+    mobilePrevBtn.disabled = activePos <= 0;
+    mobileNextBtn.disabled = activePos >= visibleIndices.length - 1;
+    checkResultBtn.classList.toggle("highlight-ready", activePos === visibleIndices.length - 1);
+
+    renderMobileJumpGrid(questions, visibleIndices);
+  }
+
+  function renderMobileJumpGrid(questions, visibleIndices) {
+    const visibleSet = new Set(visibleIndices);
+    const wrongSet = lastResult ? new Set(lastResult.wrongOrSkippedIds) : null;
+    mobileJumpGrid.innerHTML = "";
+
+    questions.forEach(function (q, idx) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "jump-pill";
+      btn.textContent = String(q.id);
+
+      const isCurrent = idx === currentIndex;
+      const chosen = userAnswers[q.id];
+      const isVisible = visibleSet.has(idx);
+
+      if (!isVisible) {
+        btn.classList.add("is-dimmed");
+        btn.disabled = true;
+      } else if (isCurrent) {
+        btn.classList.add("is-current");
+      } else if (lastResult && wrongSet && wrongSet.has(q.id)) {
+        btn.classList.add(chosen ? "is-wrong" : "is-skipped");
+      } else if (chosen) {
+        btn.classList.add("is-answered");
+      }
+
+      btn.addEventListener("click", function () {
+        currentIndex = idx;
+        updateMobileView();
+        mobileJumpDrawer.classList.add("hidden");
+        jumpToggleBtn.textContent = "Jump to Q# ▾";
+      });
+
+      mobileJumpGrid.appendChild(btn);
+    });
+  }
+
+  function handleMobilePrev() {
+    const visibleIndices = getVisibleIndices();
+    const pos = visibleIndices.indexOf(currentIndex);
+    if (pos > 0) {
+      currentIndex = visibleIndices[pos - 1];
+      updateMobileView();
+    }
+  }
+
+  function handleMobileNext() {
+    const visibleIndices = getVisibleIndices();
+    const pos = visibleIndices.indexOf(currentIndex);
+    if (pos >= 0 && pos < visibleIndices.length - 1) {
+      currentIndex = visibleIndices[pos + 1];
+      updateMobileView();
+    }
+  }
+
+  function toggleJumpDrawer() {
+    const willOpen = mobileJumpDrawer.classList.contains("hidden");
+    mobileJumpDrawer.classList.toggle("hidden", !willOpen);
+    jumpToggleBtn.textContent = willOpen ? "Jump to Q# ▴" : "Jump to Q# ▾";
   }
 
   function updateProgress() {
@@ -365,6 +489,7 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
 
     renderResultCard(lastResult);
     renderPrintReport(lastResult);
+    updateMobileView();
     triggerAutoNotifications(lastResult);
     resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -522,6 +647,13 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     });
 
     const firstId = lastResult.wrongOrSkippedIds[0];
+    const questions = getQuestions();
+    const firstIdx = questions.findIndex(function (q) { return q.id === firstId; });
+    if (firstIdx !== -1) {
+      currentIndex = firstIdx;
+    }
+    updateMobileView();
+
     const firstCard = document.getElementById("question-card-" + firstId);
     if (firstCard) {
       firstCard.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -536,6 +668,7 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     questionsContainer.querySelectorAll(".question-card, .section-header").forEach(function (el) {
       el.classList.remove("hidden");
     });
+    updateMobileView();
   }
 
   function handleResetQuiz() {
@@ -560,7 +693,9 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     });
 
     resultCard.classList.add("hidden");
+    currentIndex = 0;
     updateProgress();
+    updateMobileView();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
