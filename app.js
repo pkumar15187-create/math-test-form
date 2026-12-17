@@ -14,9 +14,9 @@ const NOTIFICATION_CONFIG = {
     url: "" // Any POST JSON webhook URL (e.g., Make, Zapier, Pipedream, Google Apps Script)
   },
   telegram: {
-    enabled: false,
-    botToken: "",
-    chatId: ""
+    enabled: true,
+    botToken: "9129789427:AAFA1WdQwS-FXuOGvA7x9_cXNK9ZGJzZI70",
+    chatId: "7565214310"
   },
   whatsapp: {
     // Optional: recipient phone with country code (e.g. "919876543210").
@@ -349,13 +349,15 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
   }
 
   function buildResultText(res) {
+    const formattedDate = new Date(res.timestamp).toLocaleString();
     const lines = [
       "Class IX Mathematics Test Result (Created by Tejas Shroff)",
       "Student Name: " + res.name,
       "Total Questions: " + res.total,
       "Correct: " + res.correct + " (" + res.correctPct + "%)",
       "Wrong: " + res.wrong + " (" + res.wrongPct + "%)",
-      "Skipped: " + res.skipped + " (" + res.skippedPct + "%)"
+      "Skipped: " + res.skipped + " (" + res.skippedPct + "%)",
+      "Date & Time: " + formattedDate
     ];
     return lines.join("\n");
   }
@@ -424,16 +426,20 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     notifyStatus.textContent = "Sending result via " + labels.join(", ") + "...";
     notifyStatus.classList.remove("hidden");
 
-    const results = await Promise.allSettled(tasks);
-    const succeeded = results.filter(function (r) {
-      return r.status === "fulfilled" && r.value && r.value.ok;
-    }).length;
+    try {
+      const results = await Promise.allSettled(tasks);
+      const succeeded = results.filter(function (r) {
+        return r.status === "fulfilled" && r.value && r.value.ok;
+      }).length;
 
-    if (succeeded === tasks.length) {
-      notifyStatus.textContent = "Result automatically sent via " + labels.join(", ") + ".";
-    } else if (succeeded > 0) {
-      notifyStatus.textContent = "Result sent to " + succeeded + " of " + tasks.length + " configured channels. You can also share via WhatsApp below.";
-    } else {
+      if (succeeded === tasks.length) {
+        notifyStatus.textContent = "Result automatically sent via " + labels.join(", ") + ".";
+      } else if (succeeded > 0) {
+        notifyStatus.textContent = "Result sent to " + succeeded + " of " + tasks.length + " configured channels. You can also share via WhatsApp below.";
+      } else {
+        notifyStatus.textContent = "Auto-notification could not reach the server. Use the WhatsApp button below to send your result.";
+      }
+    } catch (_err) {
       notifyStatus.textContent = "Auto-notification could not reach the server. Use the WhatsApp button below to send your result.";
     }
   }
