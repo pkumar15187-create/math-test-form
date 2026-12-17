@@ -732,3 +732,145 @@ body {
     width: 100%;
   }
 }
+
+/* Print-Only A4 Result Report */
+.print-report {
+  display: none;
+}
+
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  body {
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 11pt;
+  }
+
+  .site-header,
+  .modal-overlay,
+  .fix-banner,
+  #quiz-form,
+  #result-card,
+  .answer-sheet-launcher,
+  #answer-sheet-section,
+  .site-footer {
+    display: none !important;
+  }
+
+  .main-container {
+    max-width: 100%;
+    padding: 0;
+    margin: 0;
+  }
+
+  .main-container.locked {
+    filter: none;
+  }
+
+  .print-report {
+    display: block !important;
+  }
+
+  .report-header {
+    border-bottom: 2px solid #1e3a8a;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+
+  .report-creator {
+    font-size: 9pt;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #1e3a8a;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .report-title {
+    margin: 0 0 6px;
+    font-size: 16pt;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  .report-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    font-size: 10pt;
+    color: #334155;
+  }
+
+  .report-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin: 14px 0 18px;
+  }
+
+  .report-stat {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px 6px;
+    text-align: center;
+    background: #f8fafc;
+  }
+
+  .report-stat-val {
+    font-size: 13pt;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  .report-stat-lbl {
+    font-size: 8pt;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+  }
+
+  .report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+  }
+
+  .report-table th,
+  .report-table td {
+    border: 1px solid #cbd5e1;
+    padding: 5px 7px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .report-table th {
+    background: #e2e8f0;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  .report-table tr {
+    break-inside: avoid;
+  }
+
+  .report-status {
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .report-status.correct {
+    color: #15803d;
+  }
+
+  .report-status.wrong {
+    color: #b91c1c;
+  }
+
+  .report-status.skipped {
+    color: #b45309;
+  }
+}

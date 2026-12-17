@@ -71,6 +71,9 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
   const notifyStatus = document.getElementById("notify-status");
   const fixWrongBtn = document.getElementById("fix-wrong-btn");
   const whatsappShareBtn = document.getElementById("whatsapp-share-btn");
+  const downloadPdfBtn = document.getElementById("download-pdf-btn");
+  const downloadHtmlBtn = document.getElementById("download-html-btn");
+  const printReportEl = document.getElementById("print-report");
 
   const viewAnswerSheetBtn = document.getElementById("view-answer-sheet-btn");
   const passwordModal = document.getElementById("password-modal");
@@ -101,6 +104,8 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     resetQuizBtn.addEventListener("click", handleResetQuiz);
     fixWrongBtn.addEventListener("click", enterFixMode);
     showAllBtn.addEventListener("click", exitFixMode);
+    downloadPdfBtn.addEventListener("click", handleDownloadPdf);
+    downloadHtmlBtn.addEventListener("click", handleDownloadHtml);
 
     viewAnswerSheetBtn.addEventListener("click", openPasswordModal);
     cancelPasswordBtn.addEventListener("click", closePasswordModal);
@@ -312,6 +317,7 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     };
 
     renderResultCard(lastResult);
+    renderPrintReport(lastResult);
     triggerAutoNotifications(lastResult);
     resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -552,6 +558,135 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
       item.appendChild(exp);
       answerSheetList.appendChild(item);
     });
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function buildReportBodyHtml(res) {
+    const questions = getQuestions();
+    const formattedDate = new Date(res.timestamp).toLocaleString();
+    const rowsHtml = questions.map(function (q) {
+      const chosen = userAnswers[q.id];
+      const chosenText = chosen && q.options && q.options[chosen] !== undefined
+        ? chosen + ") " + q.options[chosen]
+        : "—";
+      const correctText = q.options && q.options[q.answer] !== undefined
+        ? q.answer + ") " + q.options[q.answer]
+        : q.answer;
+      let status = "Skipped";
+      let statusClass = "skipped";
+      if (chosen) {
+        if (chosen === q.answer) {
+          status = "Correct";
+          statusClass = "correct";
+        } else {
+          status = "Wrong";
+          statusClass = "wrong";
+        }
+      }
+      return (
+        "<tr>" +
+        "<td>Q" + q.id + "</td>" +
+        "<td>" + escapeHtml(q.section || "") + "</td>" +
+        "<td>" + escapeHtml(q.question) + "</td>" +
+        "<td>" + escapeHtml(chosenText) + "</td>" +
+        "<td>" + escapeHtml(correctText) + "</td>" +
+        "<td class=\"report-status " + statusClass + "\">" + status + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+
+    return (
+      '<div class="report-header">' +
+      '<div class="report-creator">THIS FORM IS CREATED BY TEJAS SHROFF</div>' +
+      '<h1 class="report-title">MATHEMATICS TEST — RESULT REPORT</h1>' +
+      '<div class="report-meta">' +
+      "<span><strong>Student Name:</strong> " + escapeHtml(res.name) + "</span>" +
+      "<span><strong>Subject:</strong> Class IX • Mathematics (Ganita Manjari - Part 1)</span>" +
+      "<span><strong>Date &amp; Time:</strong> " + escapeHtml(formattedDate) + "</span>" +
+      "</div>" +
+      "</div>" +
+      '<div class="report-summary-grid">' +
+      '<div class="report-stat"><div class="report-stat-val">' + res.total + '</div><div class="report-stat-lbl">Total</div></div>' +
+      '<div class="report-stat"><div class="report-stat-val">' + res.correct + '</div><div class="report-stat-lbl">Correct</div></div>' +
+      '<div class="report-stat"><div class="report-stat-val">' + res.wrong + '</div><div class="report-stat-lbl">Wrong</div></div>' +
+      '<div class="report-stat"><div class="report-stat-val">' + res.skipped + '</div><div class="report-stat-lbl">Skipped</div></div>' +
+      '<div class="report-stat"><div class="report-stat-val">' + res.correctPct + '%</div><div class="report-stat-lbl">Correct %</div></div>' +
+      '<div class="report-stat"><div class="report-stat-val">' + res.wrongPct + '%</div><div class="report-stat-lbl">Wrong %</div></div>' +
+      "</div>" +
+      '<table class="report-table">' +
+      "<thead><tr>" +
+      "<th>Q#</th><th>Section</th><th>Question</th><th>Your Answer</th><th>Correct Answer</th><th>Status</th>" +
+      "</tr></thead>" +
+      "<tbody>" + rowsHtml + "</tbody>" +
+      "</table>"
+    );
+  }
+
+  function renderPrintReport(res) {
+    printReportEl.innerHTML = buildReportBodyHtml(res);
+  }
+
+  function handleDownloadPdf() {
+    if (!lastResult) return;
+    renderPrintReport(lastResult);
+    window.print();
+  }
+
+  function handleDownloadHtml() {
+    if (!lastResult) return;
+    const bodyHtml = buildReportBodyHtml(lastResult);
+    const safeName = (lastResult.name || "Student").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "Student";
+    const fileName = "Math_Test_Result_" + safeName + ".html";
+    const fullDoc =
+      "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n" +
+      "<meta charset=\"UTF-8\" />\n" +
+      "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n" +
+      "<title>Mathematics Test — Result Report (" + escapeHtml(lastResult.name) + ")</title>\n" +
+      "<style>\n" +
+      "@page{size:A4;margin:14mm;}\n" +
+      "*{box-sizing:border-box;}\n" +
+      "body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:#0f172a;background:#f8fafc;margin:0;padding:24px;line-height:1.45;}\n" +
+      ".report-wrap{max-width:960px;margin:0 auto;background:#fff;padding:24px;border-radius:12px;border:1px solid #cbd5e1;}\n" +
+      ".report-header{border-bottom:2px solid #1e3a8a;padding-bottom:10px;margin-bottom:14px;}\n" +
+      ".report-creator{font-size:11px;font-weight:800;letter-spacing:.08em;color:#1e3a8a;text-transform:uppercase;margin-bottom:4px;}\n" +
+      ".report-title{margin:0 0 6px;font-size:20px;font-weight:800;}\n" +
+      ".report-meta{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:#334155;}\n" +
+      ".report-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:16px 0 20px;}\n" +
+      ".report-stat{border:1px solid #cbd5e1;border-radius:8px;padding:10px 8px;text-align:center;background:#f8fafc;}\n" +
+      ".report-stat-val{font-size:18px;font-weight:800;}\n" +
+      ".report-stat-lbl{font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;}\n" +
+      ".report-table{width:100%;border-collapse:collapse;font-size:12px;}\n" +
+      ".report-table th,.report-table td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top;}\n" +
+      ".report-table th{background:#e2e8f0;font-weight:800;}\n" +
+      ".report-table tr{break-inside:avoid;}\n" +
+      ".report-status{font-weight:800;white-space:nowrap;}\n" +
+      ".report-status.correct{color:#15803d;}\n" +
+      ".report-status.wrong{color:#b91c1c;}\n" +
+      ".report-status.skipped{color:#b45309;}\n" +
+      "@media print{body{background:#fff;padding:0;}.report-wrap{border:none;padding:0;max-width:100%;}}\n" +
+      "</style>\n</head>\n<body>\n<div class=\"report-wrap\">\n" +
+      bodyHtml +
+      "\n</div>\n</body>\n</html>";
+
+    const blob = new Blob([fullDoc], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1000);
   }
 
   if (document.readyState === "loading") {
