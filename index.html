@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Class IX Mathematics Test — Created by Tejas Shroff</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Opening Student Registration Modal -->
+  <div id="student-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-badge">CLASS IX • MATHEMATICS</div>
+      <h2 id="modal-title">Enter Your Details to Start</h2>
+      <p class="modal-subtitle">THIS FORM IS CREATED BY TEJAS SHROFF</p>
+      <form id="student-form" novalidate>
+        <div class="form-group">
+          <label for="student-name">Your Name <span class="required">*</span></label>
+          <input
+            type="text"
+            id="student-name"
+            name="studentName"
+            placeholder="Enter your full name"
+            autocomplete="name"
+            required
+          />
+          <span id="name-error" class="field-error" aria-live="polite"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="student-phone">Phone Number <span class="optional">(Optional)</span></label>
+          <input
+            type="tel"
+            id="student-phone"
+            name="studentPhone"
+            placeholder="e.g. 9876543210"
+            autocomplete="tel"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="student-class">Class <span class="optional">(Optional)</span></label>
+          <input
+            type="text"
+            id="student-class"
+            name="studentClass"
+            placeholder="e.g. IX - A"
+          />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">Start Math Test →</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Password Modal for Answer Sheet -->
+  <div id="password-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pw-modal-title">
+    <div class="modal-card modal-card-sm">
+      <h2 id="pw-modal-title">Unlock Answer Sheet</h2>
+      <p class="modal-subtitle">Enter the exact password to view all 50 correct answers &amp; explanations.</p>
+      <form id="password-form" novalidate>
+        <div class="form-group">
+          <label for="answer-password">Password</label>
+          <input
+            type="password"
+            id="answer-password"
+            placeholder="Enter password"
+            autocomplete="off"
+          />
+          <span id="password-error" class="field-error" aria-live="polite"></span>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="cancel-password-btn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Unlock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sticky Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-brand">
+        <div class="creator-banner">THIS FORM IS CREATED BY TEJAS SHROFF</div>
+        <h1 class="quiz-title">Class IX • Mathematics (Ganita Manjari - Part 1) • 50 Questions</h1>
+      </div>
+      <div class="header-meta">
+        <div id="student-badge" class="student-badge hidden">
+          <span class="student-badge-label">Student:</span>
+          <strong id="header-student-name"></strong>
+          <span id="header-student-class" class="student-class-tag hidden"></span>
+        </div>
+        <div class="progress-pill">
+          <span id="answered-count">0</span> / <span id="total-count">50</span> Answered
+        </div>
+      </div>
+    </div>
+    <div class="progress-track">
+      <div id="progress-fill" class="progress-fill" style="width: 0%;"></div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="main-content" class="container main-container locked">
+    <!-- Filter / Fix Mode Banner (hidden by default) -->
+    <div id="fix-mode-banner" class="fix-banner hidden" role="status">
+      <div class="fix-banner-text">
+        <strong>Fix Mode Active:</strong> Showing only wrong &amp; skipped questions so you can correct them and re-check your result.
+      </div>
+      <button type="button" id="show-all-btn" class="btn btn-sm btn-secondary">Show All 50 Questions</button>
+    </div>
+
+    <!-- Questions Container -->
+    <form id="quiz-form" novalidate>
+      <div id="questions-container" class="questions-container">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+
+      <!-- Bottom Action Bar -->
+      <section class="bottom-actions">
+        <button type="button" id="check-result-btn" class="btn btn-primary btn-lg">
+          CHECK RESULT
+        </button>
+        <button type="button" id="reset-quiz-btn" class="btn btn-outline">
+          Clear All Answers
+        </button>
+      </section>
+    </form>
+
+    <!-- Result Card (hidden until CHECK RESULT is clicked) -->
+    <section id="result-card" class="result-card hidden" aria-live="polite">
+      <div class="result-header">
+        <div>
+          <span class="result-eyebrow">ASSESSMENT SUMMARY</span>
+          <h2 id="result-student-heading">Result for Student</h2>
+          <p id="result-student-meta" class="result-meta"></p>
+        </div>
+        <div class="score-ring-box">
+          <div class="score-big" id="result-correct-pct">0%</div>
+          <div class="score-label">Accuracy</div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box stat-correct">
+          <div class="stat-value" id="stat-correct">0</div>
+          <div class="stat-label">Correct</div>
+          <div class="stat-sub" id="stat-correct-pct">0%</div>
+        </div>
+        <div class="stat-box stat-wrong">
+          <div class="stat-value" id="stat-wrong">0</div>
+          <div class="stat-label">Wrong</div>
+          <div class="stat-sub" id="stat-wrong-pct">0%</div>
+        </div>
+        <div class="stat-box stat-skipped">
+          <div class="stat-value" id="stat-skipped">0</div>
+          <div class="stat-label">Skipped</div>
+          <div class="stat-sub" id="stat-skipped-pct">0%</div>
+        </div>
+      </div>
+
+      <div id="notify-status" class="notify-status hidden"></div>
+
+      <div class="result-actions">
+        <button type="button" id="fix-wrong-btn" class="btn btn-warning">
+          Fix Wrong Answers (Sahi Karne Ka Option)
+        </button>
+        <a id="whatsapp-share-btn" class="btn btn-whatsapp" href="#" target="_blank" rel="noopener noreferrer">
+          Send Result on WhatsApp
+        </a>
+      </div>
+    </section>
+
+    <!-- View Answer Sheet Section at Very Bottom -->
+    <section class="answer-sheet-launcher">
+      <button type="button" id="view-answer-sheet-btn" class="btn btn-dark btn-lg">
+        🔒 VIEW ANSWER SHEET
+      </button>
+    </section>
+
+    <!-- Unlocked Answer Sheet Container -->
+    <section id="answer-sheet-section" class="answer-sheet-section hidden" aria-live="polite">
+      <div class="answer-sheet-header">
+        <div>
+          <h2>Official Answer Sheet (Q1 – Q50)</h2>
+          <p>Complete solutions and brief explanations for Class IX Mathematics (Ganita Manjari - Part 1)</p>
+        </div>
+        <button type="button" id="hide-answer-sheet-btn" class="btn btn-sm btn-secondary">Hide Answer Sheet</button>
+      </div>
+      <div id="answer-sheet-list" class="answer-sheet-list">
+        <!-- Rendered dynamically when unlocked -->
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>THIS FORM IS CREATED BY TEJAS SHROFF • Class IX Mathematics (Ganita Manjari - Part 1)</p>
+    </div>
+  </footer>
+
+  <!-- Load question bank first (works over file:// without CORS) -->
+  <script src="data/questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
