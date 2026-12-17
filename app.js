@@ -66,6 +66,9 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
   const resultStudentHeading = document.getElementById("result-student-heading");
   const resultStudentMeta = document.getElementById("result-student-meta");
   const resultCorrectPct = document.getElementById("result-correct-pct");
+  const resultGradeBadge = document.getElementById("result-grade-badge");
+  const resultProgressLabel = document.getElementById("result-progress-label");
+  const resultProgressFill = document.getElementById("result-progress-fill");
   const statCorrect = document.getElementById("stat-correct");
   const statWrong = document.getElementById("stat-wrong");
   const statSkipped = document.getElementById("stat-skipped");
@@ -371,6 +374,11 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     resultStudentMeta.textContent = "Class IX • Mathematics (Ganita Manjari - Part 1)";
 
     resultCorrectPct.textContent = res.correctPct + "%";
+    const pctNum = res.total > 0 ? (res.correct / res.total) * 100 : 0;
+    const gradeInfo = getGradeInfo(pctNum);
+    resultGradeBadge.textContent = "Grade: " + gradeInfo.grade + " • " + gradeInfo.performance;
+    resultProgressLabel.textContent = res.correctPct + "% (" + res.correct + " / " + res.total + ")";
+    resultProgressFill.style.width = Math.min(100, Math.max(0, pctNum)) + "%";
     statCorrect.textContent = String(res.correct);
     statWrong.textContent = String(res.wrong);
     statSkipped.textContent = String(res.skipped);
@@ -714,29 +722,6 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     const circumference = 2 * Math.PI * radius;
     const dashOffset = circumference - (Math.min(100, Math.max(0, pctNum)) / 100) * circumference;
 
-    const rowsHtml = questions.map(function (q) {
-      const chosen = userAnswers[q.id];
-      let status = "Skipped";
-      let statusCls = "arc-c-orange";
-      if (chosen) {
-        if (chosen === q.answer) {
-          status = "Correct";
-          statusCls = "arc-c-green";
-        } else {
-          status = "Incorrect";
-          statusCls = "arc-c-red";
-        }
-      }
-      return (
-        "<tr>" +
-        "<td><strong>Q" + q.id + "</strong></td>" +
-        "<td>" + escapeHtml(chosen || "—") + "</td>" +
-        "<td>" + escapeHtml(q.answer) + "</td>" +
-        '<td class="' + statusCls + '">' + status + "</td>" +
-        "</tr>"
-      );
-    }).join("");
-
     return (
       '<div class="arc-frame">' +
       '<div class="arc-header">' +
@@ -777,16 +762,25 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
       "</tbody>" +
       "</table>" +
       "</div>" +
-      '<div class="arc-section-heading">Question-wise Analysis (Q1 – Q50)</div>' +
-      '<table class="arc-analysis-table">' +
-      "<thead><tr><th>Question No.</th><th>Student Answer</th><th>Correct Answer</th><th>Status</th></tr></thead>" +
-      "<tbody>" + rowsHtml + "</tbody>" +
-      "</table>" +
+      '<div class="arc-progress-wrap">' +
+      '<div class="arc-progress-top"><span>Score Progress Bar</span><span>' + pctStr + " (" + res.correct + " / " + res.total + ")</span></div>" +
+      '<div class="arc-progress-track"><div class="arc-progress-fill" style="width:' + Math.min(100, Math.max(0, pctNum)) + '%"></div></div>' +
+      "</div>" +
+      '<div class="arc-section-heading">Recommended Grading System</div>' +
+      '<div class="arc-grading-grid">' +
+      '<div class="arc-grade-pill">90–100%: A+ (Outstanding)</div>' +
+      '<div class="arc-grade-pill">80–&lt;90%: A (Very Good)</div>' +
+      '<div class="arc-grade-pill">70–&lt;80%: B+ (Good)</div>' +
+      '<div class="arc-grade-pill">60–&lt;70%: B (Satisfactory)</div>' +
+      '<div class="arc-grade-pill">50–&lt;60%: C (Average)</div>' +
+      '<div class="arc-grade-pill">Below 50%: D (Needs Improvement)</div>' +
+      "</div>" +
       '<div class="arc-remarks-box">' +
       "<strong>Performance Remarks:</strong> " + escapeHtml(gradeInfo.remark) +
       "</div>" +
+      '<div class="arc-credit-line">Assessment Designed &amp; Developed by Tejas Shroff</div>' +
       '<div class="arc-footer">' +
-      "<span>Assessment Designed &amp; Developed by Tejas Shroff</span>" +
+      "<span>Report ID: " + escapeHtml(res.reportId || generateReportId()) + "</span>" +
       "<span>Automatically Generated Assessment Report</span>" +
       "</div>" +
       "</div>"
@@ -808,11 +802,13 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     const bodyHtml = buildReportBodyHtml(lastResult);
     const safeName = (lastResult.name || "Student").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "Student";
     const fileName = "Math_Test_Result_" + safeName + ".html";
+    const faviconDataUri = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f2952'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23c59b27' stroke-width='2.5'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Georgia,serif' font-size='40' font-weight='bold' fill='%23d4af37'%3E%CF%80%3C/text%3E%3C/svg%3E";
     const fullDoc =
       "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n" +
       "<meta charset=\"UTF-8\" />\n" +
       "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n" +
       "<title>Mathematics Assessment Report Card — " + escapeHtml(lastResult.name) + "</title>\n" +
+      "<link rel=\"icon\" type=\"image/svg+xml\" href=\"" + faviconDataUri + "\" />\n" +
       "<style>\n" +
       "@page{size:A4 portrait;margin:12mm;}\n" +
       "*{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact;}\n" +
@@ -825,24 +821,26 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
       ".arc-student-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #c59b27;padding:10px 12px;margin-bottom:14px;}\n" +
       ".arc-detail-lbl{font-size:10px;font-weight:700;text-transform:uppercase;color:#475569;}\n" +
       ".arc-detail-val{font-size:13px;font-weight:800;color:#0f2952;margin-top:2px;}\n" +
-      ".arc-overview-row{display:grid;grid-template-columns:190px 1fr;gap:16px;align-items:center;margin-bottom:16px;}\n" +
+      ".arc-overview-row{display:grid;grid-template-columns:190px 1fr;gap:16px;align-items:center;margin-bottom:14px;}\n" +
       ".arc-chart-box{border:1.5px solid #c59b27;background:#f8fafc;border-radius:10px;padding:14px 10px;text-align:center;}\n" +
       ".arc-chart-caption{font-size:11px;font-weight:800;text-transform:uppercase;color:#0f2952;margin-top:6px;letter-spacing:.04em;}\n" +
       ".arc-summary-table{width:100%;border-collapse:collapse;font-size:12px;}\n" +
       ".arc-summary-table th,.arc-summary-table td{border:1px solid #cbd5e1;padding:6px 10px;text-align:left;}\n" +
       ".arc-summary-table th{background:#0f2952;color:#fff;font-weight:700;}\n" +
       ".arc-summary-table td:last-child{font-weight:700;text-align:right;}\n" +
-      ".arc-section-heading{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#0f2952;border-bottom:2px solid #c59b27;padding-bottom:4px;margin:14px 0 8px;}\n" +
-      ".arc-analysis-table{width:100%;border-collapse:collapse;font-size:11.5px;}\n" +
-      ".arc-analysis-table th,.arc-analysis-table td{border:1px solid #cbd5e1;padding:5px 8px;text-align:center;}\n" +
-      ".arc-analysis-table th{background:#0f2952;color:#fff;font-weight:700;}\n" +
-      ".arc-analysis-table tr:nth-child(even) td{background:#f8fafc;}\n" +
-      ".arc-analysis-table tr{break-inside:avoid;}\n" +
+      ".arc-progress-wrap{margin:12px 0 16px;padding:10px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;}\n" +
+      ".arc-progress-top{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#0f2952;margin-bottom:6px;}\n" +
+      ".arc-progress-track{width:100%;height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden;border:1px solid #cbd5e1;}\n" +
+      ".arc-progress-fill{height:100%;background:linear-gradient(90deg,#0f2952 0%,#c59b27 100%);}\n" +
+      ".arc-section-heading{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#0f2952;border-bottom:2px solid #c59b27;padding-bottom:4px;margin:12px 0 8px;}\n" +
+      ".arc-grading-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;font-size:11.5px;margin-bottom:14px;}\n" +
+      ".arc-grade-pill{border:1px solid #cbd5e1;background:#f8fafc;border-radius:6px;padding:6px 10px;color:#0f2952;font-weight:700;}\n" +
       ".arc-c-green{color:#15803d;font-weight:800;}\n" +
       ".arc-c-red{color:#b91c1c;font-weight:800;}\n" +
       ".arc-c-orange{color:#c2410c;font-weight:800;}\n" +
-      ".arc-remarks-box{margin-top:14px;padding:10px 12px;background:#fffbeb;border:1px solid #d4af37;border-left:4px solid #0f2952;font-size:12px;color:#0f2952;break-inside:avoid;}\n" +
-      ".arc-footer{margin-top:14px;padding-top:10px;border-top:1.5px solid #0f2952;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:#475569;break-inside:avoid;}\n" +
+      ".arc-remarks-box{margin-top:12px;padding:10px 12px;background:#fffbeb;border:1px solid #d4af37;border-left:4px solid #0f2952;font-size:12px;color:#0f2952;break-inside:avoid;}\n" +
+      ".arc-credit-line{text-align:center;margin-top:14px;font-size:12.5px;font-weight:800;color:#0f2952;letter-spacing:.03em;}\n" +
+      ".arc-footer{margin-top:12px;padding-top:10px;border-top:1.5px solid #0f2952;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:#475569;break-inside:avoid;}\n" +
       "@media(max-width:640px){.arc-overview-row{grid-template-columns:1fr;}}\n" +
       "@media print{body{background:#fff;padding:0;font-size:9.5pt;}.report-wrap{max-width:100%;}.arc-overview-row{grid-template-columns:185px 1fr;}}\n" +
       "</style>\n</head>\n<body>\n<div class=\"report-wrap\">\n" +

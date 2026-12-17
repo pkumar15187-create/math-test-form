@@ -580,6 +580,46 @@ body {
   text-transform: uppercase;
 }
 
+.result-grade-badge {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #0f2952;
+  color: #f3d27a;
+  font-size: 0.76rem;
+  font-weight: 800;
+  border: 1px solid #c59b27;
+}
+
+.result-progress-wrap {
+  margin-top: 16px;
+}
+
+.result-progress-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.result-progress-track {
+  width: 100%;
+  height: 12px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.result-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0f2952 0%, #c59b27 100%);
+  transition: width 0.35s ease;
+}
+
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -948,6 +988,63 @@ body {
   .arc-c-orange {
     color: #c2410c !important;
     font-weight: 800;
+  }
+
+  .arc-progress-wrap {
+    margin: 10px 0 14px;
+    padding: 8px 12px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+  }
+
+  .arc-progress-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 8.5pt;
+    font-weight: 800;
+    color: #0f2952;
+    margin-bottom: 5px;
+  }
+
+  .arc-progress-track {
+    width: 100%;
+    height: 11px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+  }
+
+  .arc-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0f2952 0%, #c59b27 100%);
+  }
+
+  .arc-grading-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    font-size: 8pt;
+    margin-bottom: 12px;
+  }
+
+  .arc-grade-pill {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    border-radius: 5px;
+    padding: 5px 8px;
+    color: #0f2952;
+    font-weight: 700;
+  }
+
+  .arc-credit-line {
+    text-align: center;
+    margin-top: 12px;
+    font-size: 9pt;
+    font-weight: 800;
+    color: #0f2952;
+    letter-spacing: 0.03em;
   }
 
   .arc-remarks-box {
