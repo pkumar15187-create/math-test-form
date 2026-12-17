@@ -11,23 +11,25 @@
   <div id="student-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-card">
       <div class="modal-badge">CLASS IX • MATHEMATICS</div>
-      <h2 id="modal-title">Enter Your Details to Start</h2>
+      <h2 id="modal-title">Enter Your Name (Optional)</h2>
       <p class="modal-subtitle">THIS FORM IS CREATED BY TEJAS SHROFF</p>
       <form id="student-form" novalidate>
         <div class="form-group">
-          <label for="student-name">Your Name <span class="required">*</span></label>
+          <label for="student-name">Your Name <span id="name-required-mark" class="required hidden">*</span></label>
           <input
             type="text"
             id="student-name"
             name="studentName"
             placeholder="Enter your full name"
             autocomplete="name"
-            required
           />
           <span id="name-error" class="field-error" aria-live="polite"></span>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-full">Start Math Test →</button>
+        <div class="modal-actions-split">
+          <button type="button" id="skip-name-btn" class="btn btn-secondary">Skip</button>
+          <button type="submit" class="btn btn-primary">Start Test →</button>
+        </div>
       </form>
     </div>
   </div>

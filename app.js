@@ -38,11 +38,15 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
   const userAnswers = {};
   let lastResult = null;
   let fixModeActive = false;
+  let pendingActionAfterName = null;
 
   // DOM Elements
   const studentModal = document.getElementById("student-modal");
+  const modalTitle = document.getElementById("modal-title");
   const studentForm = document.getElementById("student-form");
   const studentNameInput = document.getElementById("student-name");
+  const nameRequiredMark = document.getElementById("name-required-mark");
+  const skipNameBtn = document.getElementById("skip-name-btn");
   const nameError = document.getElementById("name-error");
 
   const mainContent = document.getElementById("main-content");
@@ -100,6 +104,7 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
 
   function bindEvents() {
     studentForm.addEventListener("submit", handleStudentSubmit);
+    skipNameBtn.addEventListener("click", handleSkipName);
     checkResultBtn.addEventListener("click", handleCheckResult);
     resetQuizBtn.addEventListener("click", handleResetQuiz);
     fixWrongBtn.addEventListener("click", enterFixMode);
@@ -107,7 +112,7 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     downloadPdfBtn.addEventListener("click", handleDownloadPdf);
     downloadHtmlBtn.addEventListener("click", handleDownloadHtml);
 
-    viewAnswerSheetBtn.addEventListener("click", openPasswordModal);
+    viewAnswerSheetBtn.addEventListener("click", handleViewAnswerSheetClick);
     cancelPasswordBtn.addEventListener("click", closePasswordModal);
     passwordForm.addEventListener("submit", handlePasswordSubmit);
     hideAnswerSheetBtn.addEventListener("click", function () {
@@ -121,23 +126,51 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     });
   }
 
+  function openNameModalForAction(action) {
+    pendingActionAfterName = action;
+    modalTitle.textContent = "Enter Your Name to Continue";
+    nameRequiredMark.classList.remove("hidden");
+    skipNameBtn.classList.add("hidden");
+    nameError.textContent = "";
+    studentModal.classList.remove("hidden");
+    mainContent.classList.add("locked");
+    studentNameInput.focus();
+  }
+
+  function handleSkipName() {
+    pendingActionAfterName = null;
+    nameError.textContent = "";
+    studentModal.classList.add("hidden");
+    mainContent.classList.remove("locked");
+  }
+
   function handleStudentSubmit(e) {
     e.preventDefault();
     const rawName = studentNameInput.value.trim();
-    if (!rawName) {
+
+    if (!rawName && pendingActionAfterName) {
       nameError.textContent = "Please enter your name to continue.";
       studentNameInput.focus();
       return;
     }
 
     nameError.textContent = "";
-    studentInfo.name = rawName;
+    if (rawName) {
+      studentInfo.name = rawName;
+      headerStudentName.textContent = studentInfo.name;
+      studentBadge.classList.remove("hidden");
+    }
 
-    headerStudentName.textContent = studentInfo.name;
-
-    studentBadge.classList.remove("hidden");
     studentModal.classList.add("hidden");
     mainContent.classList.remove("locked");
+
+    const nextAction = pendingActionAfterName;
+    pendingActionAfterName = null;
+    if (nextAction === "check-result") {
+      handleCheckResult();
+    } else if (nextAction === "view-answer-sheet") {
+      openPasswordModal();
+    }
   }
 
   function renderQuestions(questions) {
@@ -260,7 +293,17 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     progressFill.style.width = pct + "%";
   }
 
+  function generateReportId() {
+    const rand = Math.floor(1000 + Math.random() * 9000);
+    return "MT-" + new Date().getFullYear() + "-" + rand;
+  }
+
   function handleCheckResult() {
+    if (!studentInfo.name) {
+      openNameModalForAction("check-result");
+      return;
+    }
+
     const questions = getQuestions();
     const total = questions.length;
     if (total === 0) {
@@ -305,6 +348,7 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
 
     lastResult = {
       name: studentInfo.name || "Student",
+      reportId: generateReportId(),
       total: total,
       correct: correct,
       wrong: wrong,
@@ -512,6 +556,14 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function handleViewAnswerSheetClick() {
+    if (!studentInfo.name) {
+      openNameModalForAction("view-answer-sheet");
+      return;
+    }
+    openPasswordModal();
+  }
+
   function openPasswordModal() {
     passwordError.textContent = "";
     answerPasswordInput.value = "";
@@ -536,6 +588,37 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
     renderAnswerSheet();
     answerSheetSection.classList.remove("hidden");
     answerSheetSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    sendTelegramAnswerSheetAlert();
+  }
+
+  function sendTelegramAnswerSheetAlert() {
+    try {
+      if (
+        !NOTIFICATION_CONFIG.telegram ||
+        !NOTIFICATION_CONFIG.telegram.enabled ||
+        !NOTIFICATION_CONFIG.telegram.botToken ||
+        !NOTIFICATION_CONFIG.telegram.chatId
+      ) {
+        return;
+      }
+      const tgUrl = "https://api.telegram.org/bot" + NOTIFICATION_CONFIG.telegram.botToken + "/sendMessage";
+      const text = [
+        "Alert: Answer Sheet Opened",
+        "Student Name: " + (studentInfo.name || "Student"),
+        "Date & Time: " + new Date().toLocaleString(),
+        "Action: Opened the Mathematics Test Answer Sheet."
+      ].join("\n");
+      fetch(tgUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: NOTIFICATION_CONFIG.telegram.chatId,
+          text: text
+        })
+      }).catch(function () {});
+    } catch (_err) {
+      // Never block UI on notification failure
+    }
   }
 
   function renderAnswerSheet() {
@@ -576,111 +659,135 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
   }
 
   function getGradeInfo(pctNum) {
-    if (pctNum >= 90) return { grade: "A+", status: "PASSED", remark: "Outstanding mastery across all sections! Keep up the exceptional work." };
-    if (pctNum >= 80) return { grade: "A", status: "PASSED", remark: "Very good performance! Review the few missed concepts to aim for perfection." };
-    if (pctNum >= 65) return { grade: "B", status: "PASSED", remark: "Good effort! Focused practice on weaker sections will boost your score." };
-    if (pctNum >= 50) return { grade: "C", status: "PASSED", remark: "Satisfactory performance. Revise key formulas and practice more problems." };
-    if (pctNum >= 35) return { grade: "D", status: "PASSED", remark: "Passed, but needs consistent practice in weaker topics." };
-    return { grade: "Needs Practice", status: "NEEDS IMPROVEMENT", remark: "Needs regular practice and revision of fundamental concepts." };
-  }
-
-  function getSectionRemark(pctNum) {
-    if (pctNum >= 80) return { label: "Excellent", cls: "remark-excellent" };
-    if (pctNum >= 65) return { label: "Good", cls: "remark-good" };
-    if (pctNum >= 45) return { label: "Fair", cls: "remark-fair" };
-    return { label: "Needs Practice", cls: "remark-practice" };
+    if (pctNum >= 90) {
+      return {
+        grade: "A+",
+        performance: "Outstanding",
+        remark: "Outstanding performance! You have demonstrated exceptional mastery across the Mathematics assessment."
+      };
+    }
+    if (pctNum >= 80) {
+      return {
+        grade: "A",
+        performance: "Very Good",
+        remark: "Very good performance! Focus on incorrect and unattempted questions to improve your mathematical understanding."
+      };
+    }
+    if (pctNum >= 70) {
+      return {
+        grade: "B+",
+        performance: "Good",
+        remark: "Good performance! Review the missed questions and practice similar problems to reach the A+ tier."
+      };
+    }
+    if (pctNum >= 60) {
+      return {
+        grade: "B",
+        performance: "Satisfactory",
+        remark: "Satisfactory performance. Consistent revision of key concepts and formulas will further strengthen your score."
+      };
+    }
+    if (pctNum >= 50) {
+      return {
+        grade: "C",
+        performance: "Average",
+        remark: "Average performance. Spend extra time practicing core concepts and solving step-by-step exercises."
+      };
+    }
+    return {
+      grade: "D",
+      performance: "Needs Improvement",
+      remark: "Needs improvement. Revisit fundamental concepts, review the answer sheet explanations, and practice regularly."
+    };
   }
 
   function buildReportBodyHtml(res) {
     const questions = getQuestions();
     const formattedDate = new Date(res.timestamp).toLocaleString();
-    const pctNum = parseFloat(res.correctPct) || 0;
+    const attempted = res.correct + res.wrong;
+    const pctNum = res.total > 0 ? (res.correct / res.total) * 100 : 0;
+    const pctStr = pctNum.toFixed(2) + "%";
+    const accuracyStr = attempted > 0 ? ((res.correct / attempted) * 100).toFixed(2) + "%" : "0.00%";
     const gradeInfo = getGradeInfo(pctNum);
-    const statusCls = gradeInfo.status === "PASSED" ? "status-passed" : "status-improve";
 
-    // Group stats by Section A-H preserving order
-    const sectionOrder = [];
-    const sectionMap = {};
-    questions.forEach(function (q) {
-      const sec = q.section || "General";
-      if (!sectionMap[sec]) {
-        sectionMap[sec] = { section: sec, total: 0, correct: 0, wrong: 0, skipped: 0 };
-        sectionOrder.push(sectionMap[sec]);
-      }
-      const stats = sectionMap[sec];
-      stats.total += 1;
+    const radius = 56;
+    const circumference = 2 * Math.PI * radius;
+    const dashOffset = circumference - (Math.min(100, Math.max(0, pctNum)) / 100) * circumference;
+
+    const rowsHtml = questions.map(function (q) {
       const chosen = userAnswers[q.id];
-      if (!chosen) {
-        stats.skipped += 1;
-      } else if (chosen === q.answer) {
-        stats.correct += 1;
-      } else {
-        stats.wrong += 1;
+      let status = "Skipped";
+      let statusCls = "arc-c-orange";
+      if (chosen) {
+        if (chosen === q.answer) {
+          status = "Correct";
+          statusCls = "arc-c-green";
+        } else {
+          status = "Incorrect";
+          statusCls = "arc-c-red";
+        }
       }
-    });
-
-    const sectionRowsHtml = sectionOrder.map(function (s) {
-      const secPct = s.total > 0 ? (s.correct / s.total) * 100 : 0;
-      const rem = getSectionRemark(secPct);
       return (
         "<tr>" +
-        "<td>" + escapeHtml(s.section) + "</td>" +
-        "<td>" + s.total + "</td>" +
-        "<td>" + s.correct + "</td>" +
-        "<td>" + s.wrong + "</td>" +
-        "<td>" + s.skipped + "</td>" +
-        "<td>" + secPct.toFixed(1) + "%</td>" +
-        "<td><span class=\"remark-badge " + rem.cls + "\">" + rem.label + "</span></td>" +
+        "<td><strong>Q" + q.id + "</strong></td>" +
+        "<td>" + escapeHtml(chosen || "—") + "</td>" +
+        "<td>" + escapeHtml(q.answer) + "</td>" +
+        '<td class="' + statusCls + '">' + status + "</td>" +
         "</tr>"
       );
     }).join("");
 
     return (
-      '<div class="report-card-frame">' +
-      '<div class="report-card-inner">' +
-      '<div class="report-header">' +
-      '<div class="report-creator">THIS FORM IS CREATED BY TEJAS SHROFF</div>' +
-      '<h1 class="report-title">PROGRESS REPORT CARD — MATHEMATICS TEST</h1>' +
-      '<p class="report-subtitle">Class IX • Mathematics (Ganita Manjari - Part 1)</p>' +
+      '<div class="arc-frame">' +
+      '<div class="arc-header">' +
+      '<h1 class="arc-title">MATHEMATICS ASSESSMENT REPORT CARD</h1>' +
+      '<p class="arc-subtitle">CLASS IX | GANITA MANJARI – PART 1</p>' +
       "</div>" +
-      '<div class="student-info-bar">' +
-      '<div><div class="info-cell-lbl">Student Name</div><div class="info-cell-val">' + escapeHtml(res.name) + "</div></div>" +
-      '<div><div class="info-cell-lbl">Subject</div><div class="info-cell-val">Mathematics - Ganita Manjari Part 1</div></div>' +
-      '<div><div class="info-cell-lbl">Date &amp; Time</div><div class="info-cell-val">' + escapeHtml(formattedDate) + "</div></div>" +
-      '<div><div class="info-cell-lbl">Overall Grade</div><div class="info-cell-val">' + escapeHtml(gradeInfo.grade) + "</div></div>" +
-      '<div><div class="info-cell-lbl">Result Status</div><div class="info-cell-val ' + statusCls + '">' + gradeInfo.status + "</div></div>" +
+      '<div class="arc-student-grid">' +
+      '<div><div class="arc-detail-lbl">Student Name</div><div class="arc-detail-val">' + escapeHtml(res.name) + "</div></div>" +
+      '<div><div class="arc-detail-lbl">Test Date</div><div class="arc-detail-val">' + escapeHtml(formattedDate) + "</div></div>" +
+      '<div><div class="arc-detail-lbl">Report ID</div><div class="arc-detail-val">' + escapeHtml(res.reportId || generateReportId()) + "</div></div>" +
       "</div>" +
-      '<div class="report-section-title">Overall Score &amp; Progress Summary</div>' +
-      '<table class="report-summary-table">' +
-      "<thead><tr>" +
-      "<th>Total Marks</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th>Correct %</th><th>Wrong %</th>" +
-      "</tr></thead>" +
-      "<tbody><tr>" +
-      "<td><strong>" + res.correct + " / " + res.total + "</strong></td>" +
-      "<td>" + res.correct + "</td>" +
-      "<td>" + res.wrong + "</td>" +
-      "<td>" + res.skipped + "</td>" +
-      "<td><strong>" + res.correctPct + "%</strong></td>" +
-      "<td>" + res.wrongPct + "%</td>" +
-      "</tr></tbody>" +
+      '<div class="arc-overview-row">' +
+      '<div class="arc-chart-box">' +
+      '<svg width="140" height="140" viewBox="0 0 140 140" aria-label="Score Percentage Chart">' +
+      '<circle cx="70" cy="70" r="' + radius + '" fill="none" stroke="#e2e8f0" stroke-width="12" />' +
+      '<circle cx="70" cy="70" r="' + radius + '" fill="none" stroke="#c59b27" stroke-width="12" stroke-linecap="round" ' +
+      'stroke-dasharray="' + circumference.toFixed(2) + '" stroke-dashoffset="' + dashOffset.toFixed(2) + '" ' +
+      'transform="rotate(-90 70 70)" />' +
+      '<text x="70" y="66" text-anchor="middle" font-size="20" font-weight="800" fill="#0f2952">' + pctNum.toFixed(1) + '%</text>' +
+      '<text x="70" y="85" text-anchor="middle" font-size="11" font-weight="700" fill="#c59b27">GRADE ' + escapeHtml(gradeInfo.grade) + "</text>" +
+      "</svg>" +
+      '<div class="arc-chart-caption">Overall Percentage</div>' +
+      "</div>" +
+      '<table class="arc-summary-table">' +
+      "<thead><tr><th>Assessment Details</th><th>Result</th></tr></thead>" +
+      "<tbody>" +
+      "<tr><td>Total Questions</td><td>" + res.total + "</td></tr>" +
+      "<tr><td>Attempted Questions</td><td>" + attempted + "</td></tr>" +
+      '<tr><td>Correct Answers</td><td class="arc-c-green">' + res.correct + "</td></tr>" +
+      '<tr><td>Incorrect Answers</td><td class="arc-c-red">' + res.wrong + "</td></tr>" +
+      '<tr><td>Skipped Questions</td><td class="arc-c-orange">' + res.skipped + "</td></tr>" +
+      "<tr><td>Maximum Marks</td><td>" + res.total + "</td></tr>" +
+      "<tr><td>Marks Obtained</td><td>" + res.correct + "</td></tr>" +
+      "<tr><td>Percentage</td><td>" + pctStr + "</td></tr>" +
+      "<tr><td>Answer Accuracy</td><td>" + accuracyStr + "</td></tr>" +
+      "<tr><td>Grade</td><td>" + escapeHtml(gradeInfo.grade) + "</td></tr>" +
+      "<tr><td>Performance</td><td>" + escapeHtml(gradeInfo.performance) + "</td></tr>" +
+      "</tbody>" +
       "</table>" +
-      '<div class="report-progress-wrap">' +
-      '<div class="report-progress-label"><span>Overall Accuracy Progress</span><span>' + res.correctPct + "%</span></div>" +
-      '<div class="report-progress-track"><div class="report-progress-fill" style="width:' + Math.min(100, Math.max(0, pctNum)) + '%"></div></div>' +
       "</div>" +
-      '<div class="report-section-title">Section-Wise Progress Report (Sections A – H)</div>' +
-      '<table class="report-section-table">' +
-      "<thead><tr>" +
-      "<th>Section / Topic</th><th>Total Qs</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th>Accuracy %</th><th>Performance Remark</th>" +
-      "</tr></thead>" +
-      "<tbody>" + sectionRowsHtml + "</tbody>" +
+      '<div class="arc-section-heading">Question-wise Analysis (Q1 – Q50)</div>' +
+      '<table class="arc-analysis-table">' +
+      "<thead><tr><th>Question No.</th><th>Student Answer</th><th>Correct Answer</th><th>Status</th></tr></thead>" +
+      "<tbody>" + rowsHtml + "</tbody>" +
       "</table>" +
-      '<div class="report-footer">' +
-      '<div class="report-overall-remark"><strong>Performance Remark:</strong> ' + escapeHtml(gradeInfo.remark) + "</div>" +
-      '<div class="report-signature">' +
-      '<div class="report-signature-line">Created &amp; Verified By: TEJAS SHROFF</div>' +
+      '<div class="arc-remarks-box">' +
+      "<strong>Performance Remarks:</strong> " + escapeHtml(gradeInfo.remark) +
       "</div>" +
-      "</div>" +
+      '<div class="arc-footer">' +
+      "<span>Assessment Designed &amp; Developed by Tejas Shroff</span>" +
+      "<span>Automatically Generated Assessment Report</span>" +
       "</div>" +
       "</div>"
     );
@@ -705,42 +812,39 @@ const ANSWER_SHEET_PASSWORD = "MATH TEST";
       "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n" +
       "<meta charset=\"UTF-8\" />\n" +
       "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n" +
-      "<title>Progress Report Card — " + escapeHtml(lastResult.name) + "</title>\n" +
+      "<title>Mathematics Assessment Report Card — " + escapeHtml(lastResult.name) + "</title>\n" +
       "<style>\n" +
-      "@page{size:A4;margin:12mm;}\n" +
+      "@page{size:A4 portrait;margin:12mm;}\n" +
       "*{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact;}\n" +
-      "body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:#0f172a;background:#f1f5f9;margin:0;padding:24px;line-height:1.45;}\n" +
-      ".report-wrap{max-width:860px;margin:0 auto;background:#fff;}\n" +
-      ".report-card-frame{border:4px double #1e3a8a;padding:18px 20px;background:#fff;}\n" +
-      ".report-card-inner{border:1px solid #cbd5e1;padding:16px 18px;}\n" +
-      ".report-header{text-align:center;border-bottom:2px solid #1e3a8a;padding-bottom:10px;margin-bottom:12px;}\n" +
-      ".report-creator{font-size:11px;font-weight:800;letter-spacing:.1em;color:#1e3a8a;text-transform:uppercase;margin-bottom:4px;}\n" +
-      ".report-title{margin:0;font-size:20px;font-weight:800;letter-spacing:.03em;color:#0f172a;}\n" +
-      ".report-subtitle{margin:3px 0 0;font-size:12px;color:#475569;font-weight:600;}\n" +
-      ".student-info-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:10px 12px;margin-bottom:14px;}\n" +
-      ".info-cell-lbl{font-size:10px;font-weight:700;text-transform:uppercase;color:#64748b;}\n" +
-      ".info-cell-val{font-size:13px;font-weight:800;color:#0f172a;margin-top:2px;}\n" +
-      ".status-passed{color:#15803d;}\n" +
-      ".status-improve{color:#b91c1c;}\n" +
-      ".report-section-title{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#1e3a8a;margin:14px 0 6px;}\n" +
-      ".report-summary-table,.report-section-table{width:100%;border-collapse:collapse;font-size:12px;}\n" +
-      ".report-summary-table th,.report-summary-table td,.report-section-table th,.report-section-table td{border:1px solid #cbd5e1;padding:7px 8px;text-align:center;}\n" +
-      ".report-section-table th:first-child,.report-section-table td:first-child{text-align:left;}\n" +
-      ".report-summary-table th,.report-section-table th{background:#eff6ff;color:#1e3a8a;font-weight:800;font-size:11px;}\n" +
-      ".report-progress-wrap{margin:12px 0 16px;}\n" +
-      ".report-progress-label{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;}\n" +
-      ".report-progress-track{width:100%;height:11px;background:#e2e8f0;border-radius:999px;overflow:hidden;border:1px solid #cbd5e1;}\n" +
-      ".report-progress-fill{height:100%;background:#1d4ed8;}\n" +
-      ".remark-badge{font-weight:800;font-size:11px;}\n" +
-      ".remark-excellent{color:#15803d;}\n" +
-      ".remark-good{color:#1d4ed8;}\n" +
-      ".remark-fair{color:#b45309;}\n" +
-      ".remark-practice{color:#b91c1c;}\n" +
-      ".report-footer{margin-top:18px;padding-top:12px;border-top:1.5px dashed #94a3b8;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;}\n" +
-      ".report-overall-remark{font-size:12px;color:#1e293b;max-width:65%;}\n" +
-      ".report-signature{text-align:right;font-size:11px;color:#334155;}\n" +
-      ".report-signature-line{border-top:1px solid #0f172a;padding-top:4px;margin-top:18px;font-weight:800;color:#0f172a;}\n" +
-      "@media print{body{background:#fff;padding:0;}.report-wrap{max-width:100%;}}\n" +
+      "body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:#0f2952;background:#f1f5f9;margin:0;padding:24px;line-height:1.45;}\n" +
+      ".report-wrap{max-width:840px;margin:0 auto;background:#fff;}\n" +
+      ".arc-frame{border:3px solid #0f2952;outline:2px solid #c59b27;outline-offset:-7px;padding:18px 20px;background:#fff;}\n" +
+      ".arc-header{background:linear-gradient(135deg,#0f2952 0%,#1e3a8a 100%);color:#fff;text-align:center;padding:14px 16px;border-bottom:3px solid #c59b27;margin-bottom:14px;}\n" +
+      ".arc-title{margin:0;font-size:20px;font-weight:800;letter-spacing:.05em;color:#fff;}\n" +
+      ".arc-subtitle{margin:4px 0 0;font-size:12px;font-weight:700;letter-spacing:.08em;color:#f3d27a;}\n" +
+      ".arc-student-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #c59b27;padding:10px 12px;margin-bottom:14px;}\n" +
+      ".arc-detail-lbl{font-size:10px;font-weight:700;text-transform:uppercase;color:#475569;}\n" +
+      ".arc-detail-val{font-size:13px;font-weight:800;color:#0f2952;margin-top:2px;}\n" +
+      ".arc-overview-row{display:grid;grid-template-columns:190px 1fr;gap:16px;align-items:center;margin-bottom:16px;}\n" +
+      ".arc-chart-box{border:1.5px solid #c59b27;background:#f8fafc;border-radius:10px;padding:14px 10px;text-align:center;}\n" +
+      ".arc-chart-caption{font-size:11px;font-weight:800;text-transform:uppercase;color:#0f2952;margin-top:6px;letter-spacing:.04em;}\n" +
+      ".arc-summary-table{width:100%;border-collapse:collapse;font-size:12px;}\n" +
+      ".arc-summary-table th,.arc-summary-table td{border:1px solid #cbd5e1;padding:6px 10px;text-align:left;}\n" +
+      ".arc-summary-table th{background:#0f2952;color:#fff;font-weight:700;}\n" +
+      ".arc-summary-table td:last-child{font-weight:700;text-align:right;}\n" +
+      ".arc-section-heading{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#0f2952;border-bottom:2px solid #c59b27;padding-bottom:4px;margin:14px 0 8px;}\n" +
+      ".arc-analysis-table{width:100%;border-collapse:collapse;font-size:11.5px;}\n" +
+      ".arc-analysis-table th,.arc-analysis-table td{border:1px solid #cbd5e1;padding:5px 8px;text-align:center;}\n" +
+      ".arc-analysis-table th{background:#0f2952;color:#fff;font-weight:700;}\n" +
+      ".arc-analysis-table tr:nth-child(even) td{background:#f8fafc;}\n" +
+      ".arc-analysis-table tr{break-inside:avoid;}\n" +
+      ".arc-c-green{color:#15803d;font-weight:800;}\n" +
+      ".arc-c-red{color:#b91c1c;font-weight:800;}\n" +
+      ".arc-c-orange{color:#c2410c;font-weight:800;}\n" +
+      ".arc-remarks-box{margin-top:14px;padding:10px 12px;background:#fffbeb;border:1px solid #d4af37;border-left:4px solid #0f2952;font-size:12px;color:#0f2952;break-inside:avoid;}\n" +
+      ".arc-footer{margin-top:14px;padding-top:10px;border-top:1.5px solid #0f2952;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:#475569;break-inside:avoid;}\n" +
+      "@media(max-width:640px){.arc-overview-row{grid-template-columns:1fr;}}\n" +
+      "@media print{body{background:#fff;padding:0;font-size:9.5pt;}.report-wrap{max-width:100%;}.arc-overview-row{grid-template-columns:185px 1fr;}}\n" +
       "</style>\n</head>\n<body>\n<div class=\"report-wrap\">\n" +
       bodyHtml +
       "\n</div>\n</body>\n</html>";

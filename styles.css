@@ -258,6 +258,16 @@ body {
   margin-top: 8px;
 }
 
+.modal-actions-split {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.modal-actions-split .btn {
+  flex: 1;
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;
@@ -733,13 +743,13 @@ body {
   }
 }
 
-/* Print-Only A4 School-Style Progress Report Card */
+/* Print-Only A4 Navy & Gold Mathematics Assessment Report Card */
 .print-report {
   display: none;
 }
 
 @page {
-  size: A4;
+  size: A4 portrait;
   margin: 12mm;
 }
 
@@ -751,8 +761,8 @@ body {
 
   body {
     background: #ffffff;
-    color: #0f172a;
-    font-size: 10pt;
+    color: #0f2952;
+    font-size: 9.5pt;
   }
 
   .site-header,
@@ -780,194 +790,186 @@ body {
     display: block !important;
   }
 
-  .report-card-frame {
-    border: 4px double #1e3a8a;
+  .arc-frame {
+    border: 3px solid #0f2952;
+    outline: 2px solid #c59b27;
+    outline-offset: -7px;
     padding: 18px 20px;
     background: #ffffff;
   }
 
-  .report-card-inner {
-    border: 1px solid #cbd5e1;
-    padding: 16px 18px;
-  }
-
-  .report-header {
+  .arc-header {
+    background: linear-gradient(135deg, #0f2952 0%, #1e3a8a 100%);
+    color: #ffffff;
     text-align: center;
-    border-bottom: 2px solid #1e3a8a;
-    padding-bottom: 10px;
-    margin-bottom: 12px;
-  }
-
-  .report-creator {
-    font-size: 8.5pt;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    color: #1e3a8a;
-    text-transform: uppercase;
-    margin-bottom: 4px;
-  }
-
-  .report-title {
-    margin: 0;
-    font-size: 15.5pt;
-    font-weight: 800;
-    letter-spacing: 0.03em;
-    color: #0f172a;
-  }
-
-  .report-subtitle {
-    margin: 3px 0 0;
-    font-size: 9pt;
-    color: #475569;
-    font-weight: 600;
-  }
-
-  .student-info-bar {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 8px;
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    padding: 9px 10px;
+    padding: 14px 16px;
+    border-bottom: 3px solid #c59b27;
     margin-bottom: 14px;
   }
 
-  .info-cell-lbl {
+  .arc-title {
+    margin: 0;
+    font-size: 15pt;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #ffffff;
+  }
+
+  .arc-subtitle {
+    margin: 4px 0 0;
+    font-size: 9.5pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #f3d27a;
+  }
+
+  .arc-student-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #c59b27;
+    padding: 9px 12px;
+    margin-bottom: 14px;
+  }
+
+  .arc-detail-lbl {
     font-size: 7.5pt;
     font-weight: 700;
     text-transform: uppercase;
-    color: #64748b;
+    color: #475569;
   }
 
-  .info-cell-val {
+  .arc-detail-val {
     font-size: 9.5pt;
     font-weight: 800;
-    color: #0f172a;
+    color: #0f2952;
     margin-top: 2px;
   }
 
-  .status-passed {
-    color: #15803d;
+  .arc-overview-row {
+    display: grid;
+    grid-template-columns: 185px 1fr;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 14px;
   }
 
-  .status-improve {
-    color: #b91c1c;
-  }
-
-  .report-section-title {
-    font-size: 9.5pt;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #1e3a8a;
-    margin: 12px 0 6px;
-  }
-
-  .report-summary-table,
-  .report-section-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 9pt;
-  }
-
-  .report-summary-table th,
-  .report-summary-table td,
-  .report-section-table th,
-  .report-section-table td {
-    border: 1px solid #cbd5e1;
-    padding: 6px 8px;
+  .arc-chart-box {
+    border: 1.5px solid #c59b27;
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 12px 10px;
     text-align: center;
   }
 
-  .report-section-table th:first-child,
-  .report-section-table td:first-child {
+  .arc-chart-caption {
+    font-size: 8pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #0f2952;
+    margin-top: 6px;
+    letter-spacing: 0.04em;
+  }
+
+  .arc-summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.8pt;
+  }
+
+  .arc-summary-table th,
+  .arc-summary-table td {
+    border: 1px solid #cbd5e1;
+    padding: 4.5px 8px;
     text-align: left;
   }
 
-  .report-summary-table th,
-  .report-section-table th {
-    background: #eff6ff;
-    color: #1e3a8a;
-    font-weight: 800;
-    font-size: 8.5pt;
-  }
-
-  .report-progress-wrap {
-    margin: 10px 0 14px;
-  }
-
-  .report-progress-label {
-    display: flex;
-    justify-content: space-between;
-    font-size: 8.5pt;
+  .arc-summary-table th {
+    background: #0f2952;
+    color: #ffffff;
     font-weight: 700;
-    color: #334155;
-    margin-bottom: 4px;
   }
 
-  .report-progress-track {
-    width: 100%;
-    height: 10px;
-    background: #e2e8f0;
-    border-radius: 999px;
-    overflow: hidden;
-    border: 1px solid #cbd5e1;
+  .arc-summary-table td:last-child {
+    font-weight: 700;
+    text-align: right;
   }
 
-  .report-progress-fill {
-    height: 100%;
-    background: #1d4ed8;
-  }
-
-  .remark-badge {
+  .arc-section-heading {
+    font-size: 9.5pt;
     font-weight: 800;
-    font-size: 8.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #0f2952;
+    border-bottom: 2px solid #c59b27;
+    padding-bottom: 3px;
+    margin: 12px 0 8px;
   }
 
-  .remark-excellent {
-    color: #15803d;
+  .arc-analysis-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.3pt;
   }
 
-  .remark-good {
-    color: #1d4ed8;
+  .arc-analysis-table th,
+  .arc-analysis-table td {
+    border: 1px solid #cbd5e1;
+    padding: 4px 7px;
+    text-align: center;
   }
 
-  .remark-fair {
-    color: #b45309;
+  .arc-analysis-table th {
+    background: #0f2952;
+    color: #ffffff;
+    font-weight: 700;
   }
 
-  .remark-practice {
-    color: #b91c1c;
+  .arc-analysis-table tr:nth-child(even) td {
+    background: #f8fafc;
   }
 
-  .report-footer {
-    margin-top: 16px;
-    padding-top: 12px;
-    border-top: 1.5px dashed #94a3b8;
+  .arc-analysis-table tr {
+    break-inside: avoid;
+  }
+
+  .arc-c-green {
+    color: #15803d !important;
+    font-weight: 800;
+  }
+
+  .arc-c-red {
+    color: #b91c1c !important;
+    font-weight: 800;
+  }
+
+  .arc-c-orange {
+    color: #c2410c !important;
+    font-weight: 800;
+  }
+
+  .arc-remarks-box {
+    margin-top: 12px;
+    padding: 9px 12px;
+    background: #fffbeb;
+    border: 1px solid #d4af37;
+    border-left: 4px solid #0f2952;
+    font-size: 8.8pt;
+    color: #0f2952;
+    break-inside: avoid;
+  }
+
+  .arc-footer {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1.5px solid #0f2952;
     display: flex;
     justify-content: space-between;
-    align-items: flex-end;
-    gap: 16px;
-  }
-
-  .report-overall-remark {
-    font-size: 9pt;
-    color: #1e293b;
-    max-width: 65%;
-  }
-
-  .report-signature {
-    text-align: right;
-    font-size: 8.5pt;
-    color: #334155;
-  }
-
-  .report-signature-line {
-    border-top: 1px solid #0f172a;
-    padding-top: 4px;
-    margin-top: 18px;
-    font-weight: 800;
-    color: #0f172a;
+    font-size: 8pt;
+    font-weight: 700;
+    color: #475569;
+    break-inside: avoid;
   }
 }
